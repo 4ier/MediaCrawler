@@ -1,17 +1,22 @@
-# 声明：本代码仅供学习和研究目的使用。使用者应遵守以下原则：
-# 1. 不得用于任何商业用途。
-# 2. 使用时应遵守目标平台的使用条款和robots.txt规则。
-# 3. 不得进行大规模爬取或对平台造成运营干扰。
-# 4. 应合理控制请求频率，避免给目标平台带来不必要的负担。
-# 5. 不得用于任何非法或不当的用途。
-#
-# 详细许可条款请参阅项目根目录下的LICENSE文件。
-# 使用本代码即表示您同意遵守上述原则和LICENSE中的所有条款。
+"""
+声明：本代码仅供学习和研究目的使用。使用者应遵守以下原则：
+1. 不得用于任何商业用途。
+2. 使用时应遵守目标平台的使用条款和robots.txt规则。
+3. 不得进行大规模爬取或对平台造成运营干扰。
+4. 应合理控制请求频率，避免给目标平台带来不必要的负担。
+5. 不得用于任何非法或不当的用途。
+
+详细许可条款请参阅项目根目录下的LICENSE文件。
+使用本代码即表示您同意遵守上述原则和LICENSE中的所有条款。
+"""
+
+import os
 
 # 基础配置
 PLATFORM = "xhs"  # 平台，xhs | dy | ks | bili | wb | tieba | zhihu
 KEYWORDS = "编程副业,编程兼职"  # 关键词搜索配置，以英文逗号分隔
 LOGIN_TYPE = "qrcode"  # qrcode or phone or cookie
+LOGIN_PHONE = ""  # 手机号登录时使用的手机号，例如: "13100001234"
 COOKIES = ""
 CRAWLER_TYPE = (
     "search"  # 爬取类型，search(关键词搜索) | detail(帖子详情)| creator(创作者主页数据)
@@ -61,8 +66,8 @@ BROWSER_LAUNCH_TIMEOUT = 30
 # 设置为False可以保持浏览器运行，便于调试
 AUTO_CLOSE_BROWSER = True
 
-# 数据保存类型选项配置,支持四种类型：csv、db、json、sqlite, 最好保存到DB，有排重的功能。
-SAVE_DATA_OPTION = "json"  # csv or db or json or sqlite
+# 数据保存类型选项配置,支持五种类型：csv、db、json、sqlite、feishu, 最好保存到DB，有排重的功能。
+SAVE_DATA_OPTION = "json"  # csv or db or json or sqlite or feishu
 
 # 用户浏览器缓存的浏览器文件配置
 USER_DATA_DIR = "%s_user_data_dir"  # %s will be replaced by platform name
@@ -108,6 +113,17 @@ FONT_PATH = "./docs/STZHONGS.TTF"
 # 爬取间隔时间
 CRAWLER_MAX_SLEEP_SEC = 2
 
+# ==================== 飞书多维表格配置（从环境变量读取） ====================
+# 为避免敏感信息泄漏，请在 .env 或环境变量中设置以下键；此处不填入真实值
+FEISHU_APP_ID = os.getenv("FEISHU_APP_ID", "")
+FEISHU_APP_SECRET = os.getenv("FEISHU_APP_SECRET", "")
+FEISHU_BITABLE_APP_TOKEN = os.getenv("FEISHU_BITABLE_APP_TOKEN", "")
+FEISHU_CONTENT_TABLE_ID = os.getenv("FEISHU_CONTENT_TABLE_ID", "")
+FEISHU_COMMENT_TABLE_ID = os.getenv("FEISHU_COMMENT_TABLE_ID", "")
+FEISHU_CREATOR_TABLE_ID = os.getenv("FEISHU_CREATOR_TABLE_ID", "")
+FEISHU_REQUEST_TIMEOUT = int(os.getenv("FEISHU_REQUEST_TIMEOUT", "30"))
+FEISHU_ENABLE_DEDUP = os.getenv("FEISHU_ENABLE_DEDUP", "true").lower() in ("1", "true", "yes", "y")
+
 from .bilibili_config import *
 from .xhs_config import *
 from .dy_config import *
@@ -115,3 +131,6 @@ from .ks_config import *
 from .weibo_config import *
 from .tieba_config import *
 from .zhihu_config import *
+
+# 短信验证码缓存介质："memory" 或 "redis"（默认 memory）
+CACHE_TYPE = os.getenv("CACHE_TYPE", "memory")
