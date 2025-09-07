@@ -24,6 +24,8 @@ async def parse_cmd():
     parser.add_argument('--lt', type=str, 
                         help='Login type / 登录方式 (qrcode=二维码 | phone=手机号 | cookie=Cookie)',
                         choices=["qrcode", "phone", "cookie"], default=config.LOGIN_TYPE)
+    parser.add_argument('--phone', type=str,
+                        help='Phone number for SMS login / 手机号登录时使用的手机号', default=config.LOGIN_PHONE)
     parser.add_argument('--type', type=str, 
                         help='Crawler type / 爬取类型 (search=搜索 | detail=详情 | creator=创作者)',
                         choices=["search", "detail", "creator"], default=config.CRAWLER_TYPE)
@@ -36,8 +38,8 @@ async def parse_cmd():
     parser.add_argument('--get_sub_comment', type=str2bool,
                         help=''''Whether to crawl level two comment / 是否爬取二级评论, supported values case insensitive / 支持的值(不区分大小写) ('yes', 'true', 't', 'y', '1', 'no', 'false', 'f', 'n', '0')''', default=config.ENABLE_GET_SUB_COMMENTS)
     parser.add_argument('--save_data_option', type=str,
-                        help='Where to save the data / 数据保存方式 (csv=CSV文件 | db=MySQL数据库 | json=JSON文件 | sqlite=SQLite数据库)', 
-                        choices=['csv', 'db', 'json', 'sqlite'], default=config.SAVE_DATA_OPTION)
+                        help='Where to save the data / 数据保存方式 (csv=CSV文件 | db=MySQL数据库 | json=JSON文件 | sqlite=SQLite数据库 | feishu=飞书多维表格)', 
+                        choices=['csv', 'db', 'json', 'sqlite', 'feishu'], default=config.SAVE_DATA_OPTION)
     parser.add_argument('--cookies', type=str,
                         help='Cookies used for cookie login type / Cookie登录方式使用的Cookie值', default=config.COOKIES)
 
@@ -46,6 +48,7 @@ async def parse_cmd():
     # override config
     config.PLATFORM = args.platform
     config.LOGIN_TYPE = args.lt
+    config.LOGIN_PHONE = args.phone
     config.CRAWLER_TYPE = args.type
     config.START_PAGE = args.start
     config.KEYWORDS = args.keywords

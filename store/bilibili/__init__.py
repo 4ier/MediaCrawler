@@ -20,6 +20,7 @@ from var import source_keyword_var
 
 from .bilibili_store_impl import *
 from .bilibilli_store_media import *
+from ..feishu_store import FeishuBitableStoreImplement
 
 
 class BiliStoreFactory:
@@ -28,13 +29,14 @@ class BiliStoreFactory:
         "db": BiliDbStoreImplement,
         "json": BiliJsonStoreImplement,
         "sqlite": BiliSqliteStoreImplement,
+        "feishu": FeishuBitableStoreImplement,
     }
 
     @staticmethod
     def create_store() -> AbstractStore:
         store_class = BiliStoreFactory.STORES.get(config.SAVE_DATA_OPTION)
         if not store_class:
-            raise ValueError("[BiliStoreFactory.create_store] Invalid save option only supported csv or db or json or sqlite ...")
+            raise ValueError("[BiliStoreFactory.create_store] Invalid save option only supported csv or db or json or sqlite or feishu ...")
         return store_class()
 
 

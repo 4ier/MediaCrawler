@@ -13,6 +13,11 @@ import asyncio
 import sys
 from typing import Optional
 
+from dotenv import load_dotenv
+
+# Load environment variables before importing config
+load_dotenv()
+
 import cmd_arg
 import config
 import db

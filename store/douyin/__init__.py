@@ -19,6 +19,7 @@ from var import source_keyword_var
 
 from .douyin_store_impl import *
 from .douyin_store_media import *
+from ..feishu_store import FeishuBitableStoreImplement
 
 
 class DouyinStoreFactory:
@@ -27,13 +28,14 @@ class DouyinStoreFactory:
         "db": DouyinDbStoreImplement,
         "json": DouyinJsonStoreImplement,
         "sqlite": DouyinSqliteStoreImplement,
+        "feishu": FeishuBitableStoreImplement,
     }
 
     @staticmethod
     def create_store() -> AbstractStore:
         store_class = DouyinStoreFactory.STORES.get(config.SAVE_DATA_OPTION)
         if not store_class:
-            raise ValueError("[DouyinStoreFactory.create_store] Invalid save option only supported csv or db or json or sqlite ...")
+            raise ValueError("[DouyinStoreFactory.create_store] Invalid save option only supported csv or db or json or sqlite or feishu ...")
         return store_class()
 
 

@@ -100,7 +100,7 @@ class XiaoHongShuLogin(AbstractLogin):
         await send_btn_ele.click()  # 点击发送验证码
         sms_code_input_ele = await login_container_ele.query_selector("label.auth-code > input")
         submit_btn_ele = await login_container_ele.query_selector("div.input-container > button")
-        cache_client = CacheFactory.create_cache(config.CACHE_TYPE_MEMORY)
+        cache_client = CacheFactory.create_cache(config.CACHE_TYPE)
         max_get_sms_code_time = 60 * 2  # 最长获取验证码的时间为2分钟
         no_logged_in_session = ""
         while max_get_sms_code_time > 0:
@@ -116,10 +116,38 @@ class XiaoHongShuLogin(AbstractLogin):
             _, cookie_dict = utils.convert_cookies(current_cookie)
             no_logged_in_session = cookie_dict.get("web_session")
 
-            await sms_code_input_ele.fill(value=sms_code_value.decode())  # 输入短信验证码
+            # 兼容不同缓存实现返回类型（bytes 或 str）
+            if isinstance(sms_code_value, bytes):
+                sms_text = sms_code_value.decode()
+            else:
+                sms_text = str(sms_code_value)
+            await sms_code_input_ele.fill(value=sms_text)  # 输入短信验证码
             await asyncio.sleep(0.5)
-            agree_privacy_ele = self.context_page.locator("xpath=//div[@class='agreements']//*[local-name()='svg']")
-            await agree_privacy_ele.click()  # 点击同意隐私协议
+            # 点击同意隐私协议（多种形态兼容，若未出现则跳过）
+            selectors = [
+                "div.agreements input[type='checkbox']",
+                "div.agreements [role='checkbox']",
+                "xpath=//div[@class='agreements']//*[local-name()='svg']",
+                "div.agreements",
+            ]
+            agreed = False
+            for sel in selectors:
+                try:
+                    loc = self.context_page.locator(sel).first
+                    if await loc.count() > 0:
+                        try:
+                            await loc.check(timeout=1500)
+                        except Exception:
+                            try:
+                                await loc.click(timeout=1500)
+                            except Exception:
+                                continue
+                        agreed = True
+                        break
+                except Exception:
+                    continue
+            if not agreed:
+                utils.logger.info("[XiaoHongShuLogin.login_by_mobile] privacy checkbox not found, continue...")
             await asyncio.sleep(0.5)
 
             await submit_btn_ele.click()  # 点击登录
@@ -184,14 +212,28 @@ class XiaoHongShuLogin(AbstractLogin):
         await asyncio.sleep(wait_redirect_seconds)
 
     async def login_by_cookies(self):
-        """login xiaohongshu website by cookies"""
+        """Login to xiaohongshu website by setting cookies directly."""
         utils.logger.info("[XiaoHongShuLogin.login_by_cookies] Begin login xiaohongshu by cookie ...")
-        for key, value in utils.convert_str_cookie_to_dict(self.cookie_str).items():
-            if key != "web_session":  # only set web_session cookie attr
-                continue
-            await self.browser_context.add_cookies([{
+        cookie_items = utils.convert_str_cookie_to_dict(self.cookie_str)
+        if not cookie_items:
+            utils.logger.warning("[XiaoHongShuLogin.login_by_cookies] No cookies provided.")
+            return
+        cookies_payload = []
+        for key, value in cookie_items.items():
+            cookies_payload.append({
                 'name': key,
                 'value': value,
                 'domain': ".xiaohongshu.com",
                 'path': "/"
-            }])
+            })
+        try:
+            await self.browser_context.add_cookies(cookies_payload)
+            utils.logger.info(f"[XiaoHongShuLogin.login_by_cookies] Added {len(cookies_payload)} cookies.")
+        except Exception as e:
+            utils.logger.error(f"[XiaoHongShuLogin.login_by_cookies] Failed to add cookies: {e}")
+        # 刷新首页，让站点基于Cookie完成登录态初始化
+        try:
+            await self.context_page.goto("https://www.xiaohongshu.com", wait_until="networkidle")
+        except Exception:
+            # 非致命，继续流程
+            pass

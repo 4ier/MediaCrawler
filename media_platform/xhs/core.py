@@ -89,7 +89,7 @@ class XiaoHongShuCrawler(AbstractCrawler):
             if not await self.xhs_client.pong():
                 login_obj = XiaoHongShuLogin(
                     login_type=config.LOGIN_TYPE,
-                    login_phone="",  # input your phone number
+                    login_phone=config.LOGIN_PHONE,  # 从配置/命令行读取手机号
                     browser_context=self.browser_context,
                     context_page=self.context_page,
                     cookie_str=config.COOKIES,
