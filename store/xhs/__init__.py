@@ -21,6 +21,13 @@ from . import xhs_store_impl
 from .xhs_store_media import *
 from .xhs_store_impl import *
 
+# Import Feishu store if available
+try:
+    from store.feishu_store import FeishuBitableStoreImplement
+    FEISHU_AVAILABLE = True
+except ImportError:
+    FEISHU_AVAILABLE = False
+
 
 class XhsStoreFactory:
     STORES = {
@@ -29,12 +36,17 @@ class XhsStoreFactory:
         "json": XhsJsonStoreImplement,
         "sqlite": XhsSqliteStoreImplement,
     }
+    
+    # Add Feishu store if available
+    if FEISHU_AVAILABLE:
+        STORES["feishu"] = FeishuBitableStoreImplement
 
     @staticmethod
     def create_store() -> AbstractStore:
         store_class = XhsStoreFactory.STORES.get(config.SAVE_DATA_OPTION)
         if not store_class:
-            raise ValueError("[XhsStoreFactory.create_store] Invalid save option only supported csv or db or json or sqlite ...")
+            supported_options = list(XhsStoreFactory.STORES.keys())
+            raise ValueError(f"[XhsStoreFactory.create_store] Invalid save option. Supported options: {supported_options}")
         return store_class()
 
 

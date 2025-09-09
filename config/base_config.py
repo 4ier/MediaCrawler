@@ -10,7 +10,7 @@
 
 # 基础配置
 PLATFORM = "xhs"  # 平台，xhs | dy | ks | bili | wb | tieba | zhihu
-KEYWORDS = "编程副业,编程兼职"  # 关键词搜索配置，以英文逗号分隔
+KEYWORDS = "AI职场,人工智能招聘,AI面试,ChatGPT职场,AI工具职场,机器学习求职,算法工程师,数据科学家,AI产品经理,人工智能实习,深度学习面试,NLP工程师,计算机视觉招聘,AI创业分享,大模型应用,prompt工程师,AI转行经验,技术面试经验,互联网AI岗位,AI副业分享,GPT应用职场,自动化办公,AI效率工具,程序员转AI,AI行业分析,智能化招聘,AI求职攻略,人工智能薪资,机器人工程师,AI研发岗位"  # 关键词搜索配置，以英文逗号分隔
 LOGIN_TYPE = "qrcode"  # qrcode or phone or cookie
 COOKIES = ""
 CRAWLER_TYPE = (
@@ -61,8 +61,8 @@ BROWSER_LAUNCH_TIMEOUT = 30
 # 设置为False可以保持浏览器运行，便于调试
 AUTO_CLOSE_BROWSER = True
 
-# 数据保存类型选项配置,支持四种类型：csv、db、json、sqlite, 最好保存到DB，有排重的功能。
-SAVE_DATA_OPTION = "json"  # csv or db or json or sqlite
+# 数据保存类型选项配置,支持五种类型：csv、db、json、sqlite、feishu, 最好保存到DB，有排重的功能。
+SAVE_DATA_OPTION = "json"  # csv or db or json or sqlite or feishu
 
 # 用户浏览器缓存的浏览器文件配置
 USER_DATA_DIR = "%s_user_data_dir"  # %s will be replaced by platform name
@@ -106,7 +106,22 @@ STOP_WORDS_FILE = "./docs/hit_stopwords.txt"
 FONT_PATH = "./docs/STZHONGS.TTF"
 
 # 爬取间隔时间
-CRAWLER_MAX_SLEEP_SEC = 2
+CRAWLER_MAX_SLEEP_SEC = 5
+
+# ==================== 飞书多维表格配置 ====================
+# 飞书应用凭证 (必需)
+FEISHU_APP_ID = "cli_a6176d1ea579900e"           # 飞书 App ID
+FEISHU_APP_SECRET = "6TtPN8S9jiKpgELs5qEuQgXOViUfMWHa"       # 飞书 App Secret
+
+# 飞书多维表格配置 (必需)
+FEISHU_BITABLE_APP_TOKEN = "RS0cbTyYEauGuus4Pvrc2kYSnkc"  # 多维表格 app_token
+FEISHU_CONTENT_TABLE_ID = "tbl4Kh6TBHjCSl7a"   # 内容数据表格 ID
+FEISHU_COMMENT_TABLE_ID = "tbl52B1irhaEUYGN"   # 评论数据表格 ID
+FEISHU_CREATOR_TABLE_ID = "tbl22w6itSqTMz2O"   # 创作者数据表格 ID
+
+# 可选配置
+FEISHU_REQUEST_TIMEOUT = 30    # API请求超时时间（秒）
+FEISHU_ENABLE_DEDUP = True     # 启用基于ID的去重功能
 
 from .bilibili_config import *
 from .xhs_config import *
