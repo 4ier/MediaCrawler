@@ -32,10 +32,10 @@
     },
   };
 
-  // Configuration management with hardcoded Feishu settings
+  // Configuration management with dynamic Feishu settings from localStorage
   class ConfigManager {
     constructor() {
-      // Hardcoded Feishu configuration from your link
+      // Base Feishu configuration
       this.feishu = {
         appId: "cli_a6176d1ea579900e",
         appSecret: "6TtPN8S9jiKpgELs5qEuQgXOViUfMWHa",
@@ -44,6 +44,10 @@
         // noteTableId: 'tbl2hpSsHZIA5Q1k' // 油猴脚本测试
       };
 
+      // Initialize from localStorage and setup monitoring
+      this.updateFromLocalStorage();
+      this.setupLocalStorageMonitoring();
+
       Logger.debug("Configuration loaded:", {
         appId: this.feishu.appId,
         appToken: this.feishu.appToken,
@@ -51,6 +55,136 @@
         hasSecret: !!this.feishu.appSecret,
       });
       this.validateConfig();
+    }
+
+    // Parse Feishu base URL to extract appToken and noteTableId
+    parseFeishuUrl(baseUrl) {
+      try {
+        Logger.debug("Parsing Feishu URL:", baseUrl);
+        
+        // Extract appToken from URL path: /base/{appToken}
+        const appTokenMatch = baseUrl.match(/\/base\/([^/?]+)/);
+        const appToken = appTokenMatch ? appTokenMatch[1] : null;
+        
+        // Extract noteTableId from query parameter: ?table={noteTableId}
+        const url = new URL(baseUrl);
+        const noteTableId = url.searchParams.get('table');
+        
+        Logger.debug("Parsed URL components:", { appToken, noteTableId });
+        
+        return { appToken, noteTableId };
+      } catch (error) {
+        Logger.error("Failed to parse Feishu URL:", error);
+        return { appToken: null, noteTableId: null };
+      }
+    }
+
+    // Update configuration from localStorage
+    updateFromLocalStorage() {
+      try {
+        const feishuBaseUrl = localStorage.getItem('feishu_base_url');
+        if (feishuBaseUrl) {
+          Logger.log("Found feishu_base_url in localStorage:", feishuBaseUrl);
+          
+          const { appToken, noteTableId } = this.parseFeishuUrl(feishuBaseUrl);
+          
+          if (appToken) {
+            this.feishu.appToken = appToken;
+            Logger.log("Updated appToken from localStorage:", appToken);
+          }
+          
+          if (noteTableId) {
+            this.feishu.noteTableId = noteTableId;
+            Logger.log("Updated noteTableId from localStorage:", noteTableId);
+          }
+        } else {
+          Logger.debug("No feishu_base_url found in localStorage, using defaults");
+        }
+      } catch (error) {
+        Logger.error("Failed to update from localStorage:", error);
+      }
+    }
+
+    // Setup localStorage monitoring for feishu_base_url changes
+    setupLocalStorageMonitoring() {
+      // Store original localStorage.setItem
+      const originalSetItem = localStorage.setItem;
+      const self = this;
+      
+      // Override localStorage.setItem to monitor changes
+      localStorage.setItem = function(key, value) {
+        const oldValue = localStorage.getItem(key);
+        originalSetItem.call(this, key, value);
+        
+        // Check if feishu_base_url was changed
+        if (key === 'feishu_base_url' && value !== oldValue) {
+          Logger.log("Detected feishu_base_url change:", { oldValue, newValue: value });
+          self.handleFeishuUrlChange(value);
+        }
+      };
+      
+      // Also monitor storage events (for changes from other tabs/windows)
+      window.addEventListener('storage', (event) => {
+        if (event.key === 'feishu_base_url' && event.newValue !== event.oldValue) {
+          Logger.log("Detected feishu_base_url storage event:", { 
+            oldValue: event.oldValue, 
+            newValue: event.newValue 
+          });
+          self.handleFeishuUrlChange(event.newValue);
+        }
+      });
+      
+      Logger.success("localStorage monitoring setup completed");
+    }
+
+    // Handle feishu_base_url changes
+    handleFeishuUrlChange(newUrl) {
+      try {
+        Logger.log("Processing feishu_base_url change:", newUrl);
+        
+        if (!newUrl) {
+          Logger.warn("New feishu_base_url is empty, keeping current configuration");
+          return;
+        }
+        
+        const { appToken, noteTableId } = this.parseFeishuUrl(newUrl);
+        
+        let configChanged = false;
+        
+        if (appToken && appToken !== this.feishu.appToken) {
+          this.feishu.appToken = appToken;
+          Logger.success("Updated appToken:", appToken);
+          configChanged = true;
+        }
+        
+        if (noteTableId && noteTableId !== this.feishu.noteTableId) {
+          this.feishu.noteTableId = noteTableId;
+          Logger.success("Updated noteTableId:", noteTableId);
+          configChanged = true;
+        }
+        
+        if (configChanged) {
+          // Notify other components that configuration changed
+          this.validateConfig();
+          
+          // Update global feishuUploader instance if it exists
+          if (window.feishuUploader) {
+            window.feishuUploader.appToken = this.feishu.appToken;
+            window.feishuUploader.noteTableId = this.feishu.noteTableId;
+            // Clear cached access token to force refresh
+            window.feishuUploader.accessToken = null;
+            window.feishuUploader.tokenExpiresAt = null;
+            Logger.success("Updated global feishuUploader configuration");
+          }
+          
+          Logger.success("✅ Configuration updated successfully from localStorage");
+        } else {
+          Logger.debug("No configuration changes needed");
+        }
+        
+      } catch (error) {
+        Logger.error("Failed to handle feishu_base_url change:", error);
+      }
     }
 
     validateConfig() {
@@ -645,6 +779,9 @@
     // Core component initialization
     dataExtractor = new XHSDataExtractor();
     feishuUploader = new FeishuUploader();
+    
+    // Expose feishuUploader globally for configuration updates
+    window.feishuUploader = feishuUploader;
 
     // Hook XMLHttpRequest API
     setupXHRHook();
